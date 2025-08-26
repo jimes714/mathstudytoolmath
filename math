@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Slope Run Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #ff7eb3, #65c7f7, #0052d4);
+      background-size: 400% 400%;
+      animation: gradient 15s ease infinite;
+      margin: 0;
+      overflow: hidden;
+    }
+    @keyframes gradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    canvas { display: block; margin: auto; background: #111; }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let ball = { x: 400, y: 100, radius: 10, dx: 0, dy: 2, speed: 5 };
+    let platforms = [];
+    let score = 0;
+
+    function createPlatform(y) {
+      const width = Math.random() * 200 + 100;
+      const x = Math.random() * (800 - width);
+      platforms.push({ x, y, width, height: 10 });
+    }
+
+    function resetGame() {
+      ball = { x: 400, y: 100, radius: 10, dx: 0, dy: 2, speed: 5 };
+      platforms = [];
+      score = 0;
+      for (let i = 0; i < 10; i++) createPlatform(600 - i * 60);
+    }
+
+    function drawBall() {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f0';
+      ctx.fill();
+      ctx.closePath();
+    }
+
+    function drawPlatforms() {
+      ctx.fillStyle = '#fff';
+      for (const p of platforms) ctx.fillRect(p.x, p.y, p.width, p.height);
+    }
+
+    function update() {
+      ctx.clearRect(0, 0, 800, 600);
+
+      ball.x += ball.dx;
+      ball.y += ball.dy;
+      ball.dy += 0.1; // gravity
+
+      if (ball.x < ball.radius || ball.x > 800 - ball.radius) ball.dx *= -1;
+
+      platforms.forEach(p => {
+        if (ball.x > p.x && ball.x < p.x + p.width && ball.y + ball.radius > p.y && ball.y + ball.radius < p.y + 10 && ball.dy > 0) {
+          ball.dy = -4;
+          score++;
+        }
+      });
+
+      platforms = platforms.map(p => ({ ...p, y: p.y + 2 }));
+      if (platforms[platforms.length - 1].y > 100) createPlatform(0);
+      platforms = platforms.filter(p => p.y < 600);
+
+      drawPlatforms();
+      drawBall();
+      ctx.fillStyle = '#fff';
+      ctx.font = '20px Arial';
+      ctx.fillText('Score: ' + score, 10, 20);
+
+      if (ball.y > 600) resetGame();
+      requestAnimationFrame(update);
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') ball.dx = -ball.speed;
+      if (e.key === 'ArrowRight' || e.key === 'd') ball.dx = ball.speed;
+    });
+    document.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'ArrowRight' || e.key === 'd') ball.dx = 0;
+    });
+
+    resetGame();
+    update();
+  </script>
+</body>
+</html>
